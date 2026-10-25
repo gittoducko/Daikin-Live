@@ -16,7 +16,14 @@ android {
         jvmTarget = '17'
     }
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
+        // Set DAIKIN_CLIENT_SECRET in ~/.gradle/gradle.properties for local builds.
+        // Do not commit the secret or publish an APK containing it.
+        buildConfigField 'String', 'DAIKIN_CLIENT_SECRET', '"' + (project.findProperty('DAIKIN_CLIENT_SECRET') ?: '') + '"'
         applicationId 'com.gittoducko.daikinlive'
         minSdk 26
         targetSdk 35

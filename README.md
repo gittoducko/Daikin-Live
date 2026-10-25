@@ -10,6 +10,10 @@ The Android APK is built with GitHub Actions. The workflow expects the `DAIKIN_C
 
 ## Acknowledgements
 
-Thanks to the maintainers of [Daikin Onecta](https://github.com/Apollon77/daikin-control) for the existing work and reference that helped inform the mobile login / authentication approach used in this project.
+This project builds on the wider community's work to understand and integrate with Daikin Onecta. Thanks to the maintainers and contributors of these projects for sharing their research and implementations, which helped inform the authentication and API approach:
 
-This project is independent and is not an official Daikin application. Daikin and Onecta are trademarks of their respective owners.
+- [N3akta/onecta](https://github.com/N3akta/onecta)
+- [Apollon77/daikin-controller-cloud](https://github.com/Apollon77/daikin-controller-cloud)
+- [jwillemsen/daikin_onecta](https://github.com/jwillemsen/daikin_onecta)
+
+These projects are independent community efforts. Daikin Live is not an official Daikin application. Daikin and Onecta are trademarks of their respective owners.

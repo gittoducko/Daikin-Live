@@ -375,8 +375,10 @@ class MainActivity : Activity() {
         if (returnedState != null && returnedState != state) error("Daikin sign-in state did not match")
         val code = Regex("[?&]code=([^&]+)").find(redirect)?.groupValues?.get(1)?.let(::decode)
             ?: error("Daikin did not return an authorisation code")
-        // Public-client token exchange: do not embed or send a client secret in the app.
-        val tokenResp = request(TOKEN_ENDPOINT, "POST", mapOf("grant_type" to "authorization_code", "code" to code, "redirect_uri" to REDIRECT_URI, "code_verifier" to verifier, "client_id" to CLIENT_ID), mapOf("Content-Type" to "application/x-www-form-urlencoded"))
+        val clientSecret = BuildConfig.DAIKIN_CLIENT_SECRET
+        if (clientSecret.isBlank()) error("Daikin client secret is not configured for this local build.")
+        val basic = Base64.getEncoder().encodeToString("$"+"CLIENT_ID:$"+"clientSecret".toByteArray(StandardCharsets.UTF_8))
+        val tokenResp = request(TOKEN_ENDPOINT, "POST", mapOf("grant_type" to "authorization_code", "code" to code, "redirect_uri" to REDIRECT_URI, "code_verifier" to verifier), mapOf("Content-Type" to "application/x-www-form-urlencoded", "Authorization" to "Basic $"+"basic"))
         val result = JSONObject(tokenResp.body)
         if (result.has("error")) error(result.optString("error_description", result.optString("error")))
         result.put("expires_at", System.currentTimeMillis() / 1000 + result.optLong("expires_in", 3600))
@@ -584,8 +586,10 @@ class MainActivity : Activity() {
         if (expiresAt > System.currentTimeMillis() / 1000 + 30) return t
         val refresh = t.optString("refresh_token")
         if (refresh.isBlank()) error("Daikin session expired. Disconnect and sign in again.")
-        // Refresh as a public client; never ship a client secret inside the APK.
-        val response = request(TOKEN_ENDPOINT, "POST", mapOf("grant_type" to "refresh_token", "refresh_token" to refresh, "client_id" to CLIENT_ID), mapOf("Content-Type" to "application/x-www-form-urlencoded"))
+        val clientSecret = BuildConfig.DAIKIN_CLIENT_SECRET
+        if (clientSecret.isBlank()) error("Daikin client secret is not configured for this local build.")
+        val basic = Base64.getEncoder().encodeToString("$"+"CLIENT_ID:$"+"clientSecret".toByteArray(StandardCharsets.UTF_8))
+        val response = request(TOKEN_ENDPOINT, "POST", mapOf("grant_type" to "refresh_token", "refresh_token" to refresh), mapOf("Content-Type" to "application/x-www-form-urlencoded", "Authorization" to "Basic $"+"basic"))
         val fresh = JSONObject(response.body)
         if (fresh.has("error")) error(fresh.optString("error_description", "Session refresh failed"))
         if (!fresh.has("refresh_token")) fresh.put("refresh_token", refresh)

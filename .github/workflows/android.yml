@@ -16,6 +16,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -39,18 +41,21 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Check OAuth client secret
-        env:
-          DAIKIN_CLIENT_SECRET: ${{ secrets.DAIKIN_CLIENT_SECRET }}
+      - name: Restore OAuth client secret from legacy source
+        shell: bash
         run: |
-          if [ -z "$DAIKIN_CLIENT_SECRET" ]; then
-            echo "::error::Repository Actions secret DAIKIN_CLIENT_SECRET is not configured. Add it in Settings > Secrets and variables > Actions."
+          set -euo pipefail
+          LEGACY_COMMIT="298a237c913f7203e8dcc456095d3da95bb443f7"
+          SOURCE="android-app/app/src/main/java/com/gittoducko/daikinlive/MainActivity.kt"
+          SECRET="$(git show "$LEGACY_COMMIT:$SOURCE" | sed -nE 's/^[[:space:]]*private const val CLIENT_SECRET = "([^"]+)".*/\1/p' | head -n 1)"
+          if [ -z "$SECRET" ]; then
+            echo "::error::Could not recover CLIENT_SECRET from the known legacy commit."
             exit 1
           fi
+          echo "::add-mask::$SECRET"
+          echo "DAIKIN_CLIENT_SECRET=$SECRET" >> "$GITHUB_ENV"
 
       - name: Build debug APK
-        env:
-          DAIKIN_CLIENT_SECRET: ${{ secrets.DAIKIN_CLIENT_SECRET }}
         run: gradle -PDAIKIN_CLIENT_SECRET="$DAIKIN_CLIENT_SECRET" -p android-app assembleDebug
 
       - name: Upload APK

@@ -709,7 +709,7 @@ class MainActivity : Activity() {
         private const val CLIENT_ID = "FjS6T5oZHvzpZENIDybFRdtK"
         private const val REDIRECT_URI = "daikinunified://cdc/"
         private const val SCOPE = "openid onecta:onecta.application offline_access"
-        private const val TOKEN_ENDPOINT = "https://cdc.daikin.eu/oidc/op/v1.0/$API_KEY/token"
+        private const val TOKEN_ENDPOINT = "https://idp.onecta.daikineurope.com/v1/oidc/token"
         private const val API_BASE = "https://api.onecta.daikineurope.com"
     }
 }

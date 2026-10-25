@@ -39,8 +39,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Check OAuth client secret
+        env:
+          DAIKIN_CLIENT_SECRET: ${{ secrets.DAIKIN_CLIENT_SECRET }}
+        run: |
+          if [ -z "$DAIKIN_CLIENT_SECRET" ]; then
+            echo "::error::Repository Actions secret DAIKIN_CLIENT_SECRET is not configured. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
       - name: Build debug APK
-        run: gradle -p android-app assembleDebug
+        env:
+          DAIKIN_CLIENT_SECRET: ${{ secrets.DAIKIN_CLIENT_SECRET }}
+        run: gradle -PDAIKIN_CLIENT_SECRET="$DAIKIN_CLIENT_SECRET" -p android-app assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

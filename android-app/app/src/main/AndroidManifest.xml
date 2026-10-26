@@ -3,6 +3,7 @@
     <application
         android:allowBackup="false"
         android:label="Daikin Live"
+        android:icon="@drawable/daikin_live_icon"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
         <activity android:name=".MainActivity" android:exported="true">

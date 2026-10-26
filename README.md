@@ -2,6 +2,10 @@
 
 Daikin Live is an Android app for signing in to a Daikin account and viewing the air-conditioning / heat-pump units linked to that account. It uses Daikin's Onecta authentication flow and keeps the login session available so you can reopen the app without signing in every time, with token refresh handled by the app.
 
+## App artwork
+
+The project icon artwork is available at [assets/daikin-live-icon.svg](assets/daikin-live-icon.svg). It uses a dark navy and teal palette to match the app's visual theme. The lettering is generic rather than a reproduction of Daikin's official logo.
+
 ## Build
 
 The Android APK is built with GitHub Actions. The workflow expects the `DAIKIN_CLIENT_SECRET` repository secret to be configured in the repository's Actions secrets.

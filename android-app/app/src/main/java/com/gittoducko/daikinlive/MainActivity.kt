@@ -421,16 +421,25 @@ class MainActivity : Activity() {
                     }
                 }
 
-                fun thermalHistoryMonthIndex(root: JSONObject?, vararg path: String): Int {
+                fun historyArray(root: JSONObject?, vararg path: String): JSONArray? {
                     var node: Any? = root
                     for (key in path) {
-                        node = (node as? JSONObject)?.opt(key) ?: return -1
+                        node = (node as? JSONObject)?.opt(key) ?: return null
                     }
-                    val values = node as? JSONArray ?: return -1
+                    return node as? JSONArray
+                }
+
+                fun thermalHistoryMonthIndex(root: JSONObject?, vararg path: String): Int {
+                    val values = historyArray(root, *path) ?: return -1
                     return if (values.length() >= 4) values.length() - 3 else -1
                 }
 
                 val indoorMonthlyValues = ArrayList<Double>()
+                val indoorHistoryLengths = ArrayList<Int>()
+                var outdoorThermalHistoryLength = -1
+                var outdoorElectricalHistoryLength = -1
+                var outdoorThermalIndex = -1
+                var outdoorElectricalIndex = -1
                 var thermalOutputMonth: Double? = null
                 var outdoorElectricalMonth: Double? = null
                 var outdoorPointSeen = false
@@ -446,9 +455,14 @@ class MainActivity : Activity() {
 
                         when (mp.optString("managementPointType")) {
                             "climateControl" -> {
+                                val indoorElectricalPath = arrayOf(
+                                    "consumptionData", "value", "electrical", "heating", "m"
+                                )
+                                historyArray(mp, *indoorElectricalPath)?.let {
+                                    indoorHistoryLengths.add(it.length())
+                                }
                                 monthlyNumber(
-                                    mp, indoorMonthIndex, "consumptionData", "value",
-                                    "electrical", "heating", "m"
+                                    mp, indoorMonthIndex, *indoorElectricalPath
                                 )?.let { indoorMonthlyValues.add(it) }
                             }
 
@@ -458,15 +472,21 @@ class MainActivity : Activity() {
                                     val thermalPath = arrayOf(
                                         "outputData", "value", "thermal", "heating", "m"
                                     )
-                                    val thermalIndex = thermalHistoryMonthIndex(mp, *thermalPath)
-                                    thermalOutputMonth = monthlyNumber(mp, thermalIndex, *thermalPath)
+                                    outdoorThermalHistoryLength =
+                                        historyArray(mp, *thermalPath)?.length() ?: -1
+                                    outdoorThermalIndex = thermalHistoryMonthIndex(mp, *thermalPath)
+                                    thermalOutputMonth =
+                                        monthlyNumber(mp, outdoorThermalIndex, *thermalPath)
 
                                     val electricalPath = arrayOf(
                                         "consumptionData", "value", "electrical", "heating", "m"
                                     )
-                                    val electricalIndex = thermalHistoryMonthIndex(mp, *electricalPath)
+                                    outdoorElectricalHistoryLength =
+                                        historyArray(mp, *electricalPath)?.length() ?: -1
+                                    outdoorElectricalIndex =
+                                        thermalHistoryMonthIndex(mp, *electricalPath)
                                     outdoorElectricalMonth =
-                                        monthlyNumber(mp, electricalIndex, *electricalPath)
+                                        monthlyNumber(mp, outdoorElectricalIndex, *electricalPath)
                                 }
                             }
                         }
@@ -487,19 +507,28 @@ class MainActivity : Activity() {
                         "Not available"
                     }
 
+                // Keep the thermal-output figure visible on the indoor-unit card,
+                // as requested. It is currently sourced from the outdoor-unit history,
+                // not from a distinct sum of indoor-unit thermal-output histories.
                 copCards.add(
                     "INDOOR-UNIT HEATING COP · MONTHLY" +
                     "\nThermal output: ${kwh(thermalOutputMonth)}" +
                     "\nCombined indoor-unit electrical input: ${kwh(indoorElectricalMonth)}" +
                     "\nCOP: ${cop(thermalOutputMonth, indoorElectricalMonth)}" +
-                    "\nBased on ${indoorMonthlyValues.size} indoor-unit history record(s)."
+                    "\nBased on ${indoorMonthlyValues.size} indoor-unit history record(s)." +
+                    "\nIndoor electrical history array lengths: ${indoorHistoryLengths.joinToString().ifBlank { "Unavailable" }}" +
+                    "\nRequested calendar index: ${indoorMonthIndex}" +
+                    "\nNote: thermal output is currently sourced from outdoor-unit history."
                 )
 
                 copCards.add(
-                    "OUTDOOR-UNIT HEATING COP · MONTHLY" +
+                    "OUTDOOR-UNIT HEATING COP · MONTHLY (DIAGNOSTIC)" +
                     "\nThermal output: ${kwh(thermalOutputMonth)}" +
                     "\nOutdoor-unit electrical input: ${kwh(outdoorElectricalMonth)}" +
-                    "\nCOP: ${cop(thermalOutputMonth, outdoorElectricalMonth)}"
+                    "\nCOP: ${cop(thermalOutputMonth, outdoorElectricalMonth)}" +
+                    "\nThermal history length/index: ${outdoorThermalHistoryLength}/${outdoorThermalIndex}" +
+                    "\nElectrical history length/index: ${outdoorElectricalHistoryLength}/${outdoorElectricalIndex}" +
+                    "\nNote: month mapping is under investigation; do not treat this as a verified current-month figure."
                 )
                 for (i in 0 until devices.length()) {
                     val device = devices.optJSONObject(i) ?: continue

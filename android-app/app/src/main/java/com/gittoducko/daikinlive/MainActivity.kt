@@ -429,6 +429,15 @@ class MainActivity : Activity() {
                     return node as? JSONArray
                 }
 
+                fun historyTail(root: JSONObject?, vararg path: String): String {
+                    val values = historyArray(root, *path) ?: return "Unavailable"
+                    val start = (values.length() - 4).coerceAtLeast(0)
+                    return (start until values.length()).joinToString(", ") { index ->
+                        val value = values.opt(index)
+                        "$index:$value"
+                    }.ifBlank { "Empty" }
+                }
+
                 fun thermalHistoryMonthIndex(root: JSONObject?, vararg path: String): Int {
                     val values = historyArray(root, *path) ?: return -1
                     // All three monthly histories use the same 24-entry layout:
@@ -443,6 +452,9 @@ class MainActivity : Activity() {
                 var outdoorElectricalHistoryLength = -1
                 var outdoorThermalIndex = -1
                 var outdoorElectricalIndex = -1
+                var outdoorThermalTail = "Unavailable"
+                var outdoorElectricalTail = "Unavailable"
+                val indoorElectricalTails = ArrayList<String>()
                 var thermalOutputMonth: Double? = null
                 var outdoorElectricalMonth: Double? = null
                 var outdoorPointSeen = false
@@ -463,6 +475,7 @@ class MainActivity : Activity() {
                                 )
                                 historyArray(mp, *indoorElectricalPath)?.let {
                                     indoorHistoryLengths.add(it.length())
+                                    indoorElectricalTails.add(historyTail(mp, *indoorElectricalPath))
                                 }
                                 monthlyNumber(
                                     mp, indoorMonthIndex, *indoorElectricalPath
@@ -477,6 +490,7 @@ class MainActivity : Activity() {
                                     )
                                     outdoorThermalHistoryLength =
                                         historyArray(mp, *thermalPath)?.length() ?: -1
+                                    outdoorThermalTail = historyTail(mp, *thermalPath)
                                     outdoorThermalIndex = thermalHistoryMonthIndex(mp, *thermalPath)
                                     thermalOutputMonth =
                                         monthlyNumber(mp, outdoorThermalIndex, *thermalPath)
@@ -486,6 +500,7 @@ class MainActivity : Activity() {
                                     )
                                     outdoorElectricalHistoryLength =
                                         historyArray(mp, *electricalPath)?.length() ?: -1
+                                    outdoorElectricalTail = historyTail(mp, *electricalPath)
                                     outdoorElectricalIndex =
                                         thermalHistoryMonthIndex(mp, *electricalPath)
                                     outdoorElectricalMonth =
@@ -530,7 +545,10 @@ class MainActivity : Activity() {
                     "\nOutdoor-unit electrical input: ${kwh(outdoorElectricalMonth)}" +
                     "\nCOP: ${cop(thermalOutputMonth, outdoorElectricalMonth)}" +
                     "\nThermal history length/index: ${outdoorThermalHistoryLength}/${outdoorThermalIndex}" +
+                    "\nThermal final entries (index:value): ${outdoorThermalTail}" +
                     "\nElectrical history length/index: ${outdoorElectricalHistoryLength}/${outdoorElectricalIndex}" +
+                    "\nElectrical final entries (index:value): ${outdoorElectricalTail}" +
+                    "\nIndoor final entries (each unit, index:value): ${indoorElectricalTails.joinToString(" | ")}" +
                     "\nNote: month mapping is under investigation; do not treat this as a verified current-month figure."
                 )
                 for (i in 0 until devices.length()) {

@@ -507,15 +507,18 @@ class MainActivity : Activity() {
                         "Not available"
                     }
 
-                // The current app does not retrieve a distinct indoor thermal-output
-                // history. Do not present outdoor thermal output as indoor output/COP.
+                // Keep the thermal-output figure visible on the indoor-unit card,
+                // as requested. It is currently sourced from the outdoor-unit history,
+                // not from a distinct sum of indoor-unit thermal-output histories.
                 copCards.add(
-                    "INDOOR-UNIT ELECTRICAL INPUT · MONTHLY" +
+                    "INDOOR-UNIT HEATING COP · MONTHLY" +
+                    "\nThermal output: ${kwh(thermalOutputMonth)}" +
                     "\nCombined indoor-unit electrical input: ${kwh(indoorElectricalMonth)}" +
-                    "\nIndoor history records: ${indoorMonthlyValues.size}" +
+                    "\nCOP: ${cop(thermalOutputMonth, indoorElectricalMonth)}" +
+                    "\nBased on ${indoorMonthlyValues.size} indoor-unit history record(s)." +
                     "\nIndoor electrical history array lengths: ${indoorHistoryLengths.joinToString().ifBlank { "Unavailable" }}" +
                     "\nRequested calendar index: ${indoorMonthIndex}" +
-                    "\nIndoor thermal output/COP: Not calculated (no separate indoor thermal-output series is currently read)."
+                    "\nNote: thermal output is currently sourced from outdoor-unit history."
                 )
 
                 copCards.add(

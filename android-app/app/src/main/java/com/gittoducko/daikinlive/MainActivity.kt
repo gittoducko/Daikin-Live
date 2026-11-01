@@ -431,7 +431,10 @@ class MainActivity : Activity() {
 
                 fun thermalHistoryMonthIndex(root: JSONObject?, vararg path: String): Int {
                     val values = historyArray(root, *path) ?: return -1
-                    return if (values.length() >= 4) values.length() - 3 else -1
+                    // All three monthly histories use the same 24-entry layout:
+                    // 12 previous months followed by the current calendar year.
+                    // Select the same calendar month used for indoor consumption.
+                    return indoorMonthIndex.takeIf { it in 0 until values.length() } ?: -1
                 }
 
                 val indoorMonthlyValues = ArrayList<Double>()
